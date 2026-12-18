@@ -668,14 +668,15 @@ class TcpTransport : public NatsTransport
                 return false;
             }
 
-            int (*f_rng)(void *, unsigned char *, size_t) = NULL;
-            void *p_rng = NULL;
 #if MBEDTLS_VERSION_NUMBER < 0x04000000
-            f_rng = mbedtls_ctr_drbg_random;
-            p_rng = mbedtls_ctr_drbg;
-#endif
+            int (*f_rng)(void *, unsigned char *, size_t) = mbedtls_ctr_drbg_random;
+            void *p_rng = mbedtls_ctr_drbg;
             ret = mbedtls_pk_parse_key(mbedtls_pkey, (const unsigned char *)tls_config.client_key,
                                        tls_config.client_key_len, NULL, 0, f_rng, p_rng);
+#else
+            ret = mbedtls_pk_parse_key(mbedtls_pkey, (const unsigned char *)tls_config.client_key,
+                                       tls_config.client_key_len, NULL, 0);
+#endif
             if (ret != 0) {
                 mbedtls_strerror(ret, err_buf, sizeof(err_buf));
                 ESP_LOGE(TAG, "mbedtls_pk_parse_key failed: %s (0x%x)", err_buf, -ret);
